@@ -4,48 +4,56 @@ from uuid import uuid4
 
 from flask import Flask, jsonify, request
 
-from audit_log import append_log
-from datetime import datetime, timezone
-from pathlib import Path
-from uuid import uuid4
-
-from flask import Flask, jsonify, request
-
 from audit_log import append_log, read_log
-from signals import analyze_writing_rhythm
+
+from signal import (
+    analyze_writing_rhythm,
+    analyze_vocabulary_variety,
+    calculate_confidence_score,
+)
+from labels import generate_transparency_label
+
+submissions = {}
+appeals = {}
 
 
 app = Flask(__name__, static_folder="static", template_folder="templates")
 
 
-def attribution_for(score: float) -> str:
-    # todo - how do we figure out how the scores work?
-    if score >= 0.75:
-        return "likely_ai"
-    if score <= 0.44:
-        return "likely_human"
-    return "uncertain"
-
-
-def label_for(attribution: str) -> str:
-    return {
-        "likely_ai": "Likely AI-generated (first signal only)",
-        "likely_human": "Likely human-written (first signal only)",
-        "uncertain": "Uncertain / mixed signals (first signal only)",
-    }[attribution]
 
 
 @app.post("/submit")
 def submit():
-    payload = request.get_json()
+    payload = request.get_json() or {}
     text = payload.get("text")
     creator_id = payload.get("creator_id")
+
+    if not isinstance(text, str) or not text.strip():
+        return jsonify({"error": "text must be a non-empty string"}), 400
+
     rhythm = analyze_writing_rhythm(text)
+    vocabulary = analyze_vocabulary_variety(text)
+
+    word_count = rhythm["raw_features"]["word_count"]
+    sentence_count = rhythm["raw_features"]["sentence_count"]
+
+    confidence = calculate_confidence_score(
+        writing_rhythm_score=rhythm["score"],
+        vocabulary_variety_score=vocabulary["score"],
+        word_count=word_count,
+        sentence_count=sentence_count,
+    )
+
+    label_result = generate_transparency_label(confidence)
+
     content_id = str(uuid4())
-    llm_score = rhythm["score"]
-    attribution = attribution_for(llm_score)
-    confidence = llm_score
-    label = label_for(attribution)
+
+    if confidence >= 0.75:
+        attribution = "likely_ai"
+    elif confidence <= 0.44:
+        attribution = "likely_human"
+    else:
+        attribution = "uncertain"
 
     entry = {
         "content_id": content_id,
@@ -56,25 +64,32 @@ def submit():
         ),
         "attribution": attribution,
         "confidence": confidence,
-        "llm_score": llm_score,
-        "signal_1_score": llm_score,
+        "signal_1_score": rhythm["score"],
+        "signal_2_score": vocabulary["score"],
+        "writing_rhythm_score": rhythm["score"],
+        "vocabulary_variety_score": vocabulary["score"],
+        "label": label_result["label"],
         "status": "classified",
     }
     append_log(entry, Path(app.config["AUDIT_LOG_PATH"]))
 
-    return (
-        jsonify(
-            {
-                "content_id": content_id,
-                "submission_id": content_id,
-                "attribution": attribution,
-                "confidence": confidence,
-                "label": label,
-                "signal_1": rhythm,
-            }
-        ),
-        201,
-    )
+    return jsonify(
+        {
+            "content_id": content_id,
+            "submission_id": content_id,
+            "attribution": attribution,
+            "confidence": confidence,
+            "label": label_result["label"],
+            "label_text": label_result["label_text"],
+            "confidence_level": label_result["confidence_level"],
+            "explanation": label_result["explanation"],
+            "appeal_available": label_result["appeal_available"],
+            "signals": {
+                "writing_rhythm": rhythm,
+                "vocabulary_variety": vocabulary,
+            },
+        }
+    ), 201
 
 
 @app.get("/log")
@@ -84,6 +99,8 @@ def get_log():
         return jsonify({"error": "Invalid limit parameter"}), 400
     log_entries = read_log(Path(app.config["AUDIT_LOG_PATH"]), limit)
     return jsonify(log_entries), 200
+
+
 
 
 if __name__ == "__main__":
