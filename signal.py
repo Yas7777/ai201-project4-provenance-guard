@@ -121,19 +121,19 @@ def calculate_vocabulary_variety_score(text: str) -> float:
 
 def calculate_confidence_score(
     writing_rhythm_score: float,
-    specific_detail_score: float,
+    vocabulary_variety_score: float,
     word_count: int,
     sentence_count: int,
 ) -> float:
     
     """Combine both signals using the exact reliability rules in planning.md."""
-    for score in (writing_rhythm_score, specific_detail_score):
+    for score in (writing_rhythm_score, vocabulary_variety_score):
         if not 0.0 <= score <= 1.0:
             raise ValueError("signal scores must be between 0.0 and 1.0")
     if word_count < 0 or sentence_count < 0:
         raise ValueError("word_count and sentence_count cannot be negative")
 
-    base_score = (0.5 * writing_rhythm_score) + (0.5 * specific_detail_score)
+    base_score = (0.5 * writing_rhythm_score) + (0.5 * vocabulary_variety_score)
 
     if word_count >= 150 and sentence_count >= 6:
         reliability = 1.0
@@ -146,7 +146,7 @@ def calculate_confidence_score(
 
     adjusted_score = 0.5 + ((base_score - 0.5) * reliability)
 
-    if abs(writing_rhythm_score - specific_detail_score) > 0.35:
+    if abs(writing_rhythm_score - vocabulary_variety_score) > 0.35:
         adjusted_score = 0.5 + ((adjusted_score - 0.5) * 0.75)
 
     return round(max(0.0, min(1.0, adjusted_score)), 4)
