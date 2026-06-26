@@ -12,10 +12,10 @@ def generate_transparency_label(confidence_score: float) -> dict[str, Any]:
         label = "Likely human-written"
         confidence_level = "high"
         explanation = (
-            "This text shows stronger human-like patterns, including less "
-            "predictable writing rhythm and/or concrete details tied to a specific "
-            "context. The result is still based on heuristics, so it should not be "
-            "treated as absolute proof."
+        "This text shows strong AI-like patterns based on the system's writing "
+        "rhythm and vocabulary variety signals. The result is a signal-based "
+        "assessment, not proof of authorship. If you believe this label is "
+        "wrong, you may submit an appeal."
         )
         label_text = f"Likely human-written — high confidence.\n\n{explanation}"
     elif confidence_score >= 0.75:
