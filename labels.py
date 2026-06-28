@@ -12,10 +12,10 @@ def generate_transparency_label(confidence_score: float) -> dict[str, Any]:
         label = "Likely human-written"
         confidence_level = "high"
         explanation = (
-        "This text shows strong AI-like patterns based on the system's writing "
-        "rhythm and vocabulary variety signals. The result is a signal-based "
-        "assessment, not proof of authorship. If you believe this label is "
-        "wrong, you may submit an appeal."
+            "This text shows stronger human-like patterns, including less "
+            "predictable writing rhythm and/or more varied vocabulary. The "
+            "result is still based on heuristics, so it should not be treated "
+            "as absolute proof."
         )
         label_text = f"Likely human-written — high confidence.\n\n{explanation}"
     elif confidence_score >= 0.75:
@@ -23,7 +23,7 @@ def generate_transparency_label(confidence_score: float) -> dict[str, Any]:
         confidence_level = "high"
         explanation = (
             "This text shows strong AI-like patterns based on the system's writing "
-            "rhythm and specific detail signals. The result is a signal-based "
+            "rhythm and vocabulary variety signals. The result is a signal-based "
             "assessment, not proof of authorship. If you believe this label is "
             "wrong, you may submit an appeal."
         )
@@ -32,10 +32,11 @@ def generate_transparency_label(confidence_score: float) -> dict[str, Any]:
         label = "Uncertain / mixed signals"
         confidence_level = "uncertain"
         explanation = (
-            "The system does not have enough evidence to label this text as likely "
-            "AI-generated or likely human-written. The score may be affected by "
-            "text length, genre, writing style, or mixed signal results. No "
-            "authorship conclusion should be made from this label alone."
+            "The system does not have enough evidence to label this text as "
+            "likely AI-generated or likely human-written. The score may be "
+            "affected by text length, genre, writing style, or mixed signal "
+            "results. No authorship conclusion should be made from this label "
+            "alone."
         )
         label_text = f"Uncertain / mixed signals.\n\n{explanation}"
 

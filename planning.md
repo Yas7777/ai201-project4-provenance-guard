@@ -301,7 +301,7 @@ When the backend receives `POST /appeal`, the system will:
 2. Validate that `creator_id` is present.
 3. Validate that `appeal_reason` is not empty.
 4. Create an `appeal_id`.
-5. Change the submission status from `classified` to `appeal_pending`.
+5. Change the submission status from `classified` to `under_review`.
 6. Store the appeal reason.
 7. Add an audit log event called `appeal_submitted`.
 8. Return a response confirming that the appeal was received.
@@ -312,7 +312,7 @@ Example response:
 {
   "appeal_id": "appeal_789",
   "submission_id": "sub_123",
-  "status": "appeal_pending",
+  "status": "under_review",
   "message": "Appeal received and logged."
 }
 ```
@@ -329,7 +329,7 @@ The audit log stores:
 * `creator_id`
 * `timestamp`
 * `previous_status`
-* `new_status`
+* `status`
 * `appeal_reason`
 
 Example audit event:
@@ -342,7 +342,7 @@ Example audit event:
   "creator_id": "creator_456",
   "timestamp": "2026-06-20T14:35:00Z",
   "previous_status": "classified",
-  "new_status": "appeal_pending",
+  "status": "under_review",
   "appeal_reason": "I wrote this myself. The repeated terms are required for the assignment."
 }
 ```
@@ -481,7 +481,7 @@ Response body:
 {
   "appeal_id": "appeal_789",
   "submission_id": "sub_123",
-  "status": "appeal_pending",
+  "status": "under_review",
   "message": "Appeal received and logged."
 }
 ```
@@ -577,7 +577,7 @@ Example response:
         v
 [Appeal/status component]
         |
-        | status update: appeal_pending
+        | status update: under_review
         v
 [Audit log component]
         |
@@ -594,7 +594,7 @@ Example response:
 
 In the submission flow, the user submits raw text to `POST /submit`, the API validates it, preprocessing prepares the text, both detection signals produce scores, the confidence component combines them, the label generator creates a cautious transparency label, and the audit log stores the result before the frontend shows the user the label.
 
-In the appeal flow, the creator submits `submission_id`, `creator_id`, and `appeal_reason` to `POST /appeal`. The system updates the submission status to `appeal_pending`, logs the appeal event, and returns a confirmation response.
+In the appeal flow, the creator submits `submission_id`, `creator_id`, and `appeal_reason` to `POST /appeal`. The system updates the submission status to `under_review`, logs the appeal event, and returns a confirmation response.
 
 This architecture is the reference design for Milestones 3 through 5.
 
@@ -665,7 +665,7 @@ I will check that the system produces different scores for different text types 
 
 **What I will ask it to generate:**
 
-I will ask the AI tool to generate label generation logic, audit log updates, and the `POST /appeal` endpoint. The label generation function should return one of the three exact label variants defined in this planning document. The appeal endpoint should validate the request, create an appeal ID, update the submission status to `appeal_pending`, save an audit log event, and return a confirmation response.
+I will ask the AI tool to generate label generation logic, audit log updates, and the `POST /appeal` endpoint. The label generation function should return one of the three exact label variants defined in this planning document. The appeal endpoint should validate the request, create an appeal ID, update the submission status to `under_review`, save an audit log event, and return a confirmation response.
 
 **How I will verify the output:**
 
@@ -675,7 +675,7 @@ I will test that all three label variants are reachable by passing confidence sc
 2. `0.60` should return the uncertain / mixed signals label.
 3. `0.85` should return the likely AI-generated label.
 
-I will also test that submitting an appeal changes the status from `classified` to `appeal_pending`, creates an appeal ID, and adds an `appeal_submitted` event to the audit log.
+I will also test that submitting an appeal changes the status from `classified` to `under_review`, creates an appeal ID, and adds an `appeal_submitted` event to the audit log.
 
 ---
 
